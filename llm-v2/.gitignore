@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter
+.ipynb_checkpoints
+
+# Environment
+.env
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Outputs e modelos treinados
+outputs/*.keras
+outputs/*.h5
+outputs/*.tflite
+outputs/*.pb
+
+# Dados processados
+data/processed/*.npz
+data/processed/*.pkl
+
+# Logs
+logs/*.png
+logs/*.txt
+logs/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# TensorFlow
+*.ckpt
+*.index
+*.meta
+saved_model/
+
+# Manter estrutura de pastas vazias
+!outputs/.gitkeep
+!logs/.gitkeep
+!data/processed/.gitkeep

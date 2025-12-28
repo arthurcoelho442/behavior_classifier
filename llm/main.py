@@ -16,30 +16,55 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Verificar GPU antes de importar
-try:
-    import torch
-    if not torch.cuda.is_available():
-        print("⚠️  AVISO: GPU não detectada!")
+def check_gpu():
+    """Verifica disponibilidade de GPU"""
+    try:
+        import torch
+        return torch.cuda.is_available()
+    except ImportError:
+        return False
+
+HAS_GPU = check_gpu()
+
+if not HAS_GPU:
+    print()
+    print("="*70)
+    print("AVISO: GPU NAO DETECTADA")
+    print("="*70)
+    print()
+    print("Este script requer GPU NVIDIA com CUDA para TREINAR o modelo.")
+    print()
+    print("OPCOES DISPONIVEIS:")
+    print()
+    print("[1] Google Colab (RECOMENDADO - GPU Gratuita)")
+    print("    - https://colab.research.google.com")
+    print("    - Faca upload do notebook: finetuning2.ipynb")
+    print("    - Runtime > Change runtime type > GPU (Tesla T4)")
+    print("    - Execute as celulas sequencialmente")
+    print()
+    print("[2] Usar Modelo Ja Treinado (Para Testes)")
+    print("    - Treine no Colab primeiro")
+    print("    - Faca download da pasta: outputs/behavior_model_finetuned/")
+    print("    - Coloque localmente e execute:")
+    print("      python main.py test")
+    print('      python main.py infer "texto"')
+    print()
+    print("[3] Maquina com GPU NVIDIA")
+    print("    - Instale CUDA Toolkit")
+    print("    - Instale PyTorch com suporte CUDA")
+    print()
+    print("Ver mais detalhes: README_LOCAL.md")
+    print("="*70)
+    print()
+
+    # Permitir continuar apenas para comandos test/infer
+    if len(sys.argv) > 1 and sys.argv[1] in ['test', 'infer']:
+        print("AVISO: Continuando sem GPU (apenas teste/inferencia)...")
         print()
-        print("Este script requer GPU NVIDIA com CUDA para treinar o modelo.")
-        print()
-        print("Opções:")
-        print("  1. Use Google Colab (GPU gratuita): https://colab.research.google.com")
-        print("     - Faça upload do notebook finetuning2.ipynb")
-        print("     - Runtime → Change runtime type → GPU")
-        print()
-        print("  2. Use uma máquina com GPU NVIDIA")
-        print()
-        print("Para testar um modelo já treinado, você pode:")
-        print("  - Fazer download do modelo treinado do Colab")
-        print("  - Colocar na pasta outputs/behavior_model_finetuned/")
-        print("  - Executar: python main.py test")
+    else:
+        print("ABORTADO: Use Google Colab para treinar.")
         print()
         sys.exit(1)
-except ImportError:
-    print("❌ ERRO: PyTorch não instalado")
-    print("Instale com: pip install torch")
-    sys.exit(1)
 
 try:
     from src.models import BehaviorDetectionModel
