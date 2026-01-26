@@ -10,8 +10,6 @@
  * Para ESP32 com Arduino Framework
  */
 
-#include <Arduino.h>
-
 // Edge Impulse SDK
 #include "edge-impulse-sdk/classifier/ei_run_classifier.h"
 #include "model-parameters/model_metadata.h"
