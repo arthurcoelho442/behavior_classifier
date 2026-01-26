@@ -122,6 +122,68 @@ def train_model(model_type: str = "lstm"):
     print(f"\nProximo passo: python main.py convert")
 
 
+def export_vocab():
+    """Exporta vocabulario para C++ header file (vocabulary.h)"""
+    print("="*70)
+    print("   EXPORTACAO DE VOCABULARIO PARA C++")
+    print("="*70)
+
+    import pickle
+
+    word_index_path = PROCESSED_DATA_DIR / "word_index.pkl"
+    output_path = Path("esp32_behavior_classifier") / "vocabulary.h"
+
+    if not word_index_path.exists():
+        print(f"\nERRO: Vocabulario nao encontrado em {word_index_path}")
+        print("Execute primeiro: python main.py prepare")
+        return
+
+    print(f"Lendo: {word_index_path}")
+    with open(word_index_path, 'rb') as f:
+        word_index = pickle.load(f)
+
+    # Inverter word_index (word -> index) para lista ordenada por indice
+    # O indice 0 é reservado para padding
+    vocab_size = len(word_index) + 1
+    vocab_list = [""] * vocab_size
+    
+    # word_index começa do 1 normalmente
+    for word, idx in word_index.items():
+        if idx < vocab_size:
+            vocab_list[idx] = word
+
+    # Limitar ao tamanho configurado se necessario
+    if vocab_size > MAX_WORDS + 1:
+        print(f"Aviso: Limitando vocabulario de {vocab_size} para {MAX_WORDS + 1}")
+        vocab_list = vocab_list[:MAX_WORDS + 1]
+        vocab_size = len(vocab_list)
+
+    print(f"Gerando header com {vocab_size} palavras...")
+
+    with open(output_path, 'w', encoding='utf-8') as f:
+        f.write("// ARQUIVO GERADO AUTOMATICAMENTE POR main.py export_vocab\n")
+        f.write("// NAO EDITE MANUALMENTE\n\n")
+        f.write("#ifndef VOCABULARY_H\n")
+        f.write("#define VOCABULARY_H\n\n")
+        
+        f.write(f"const int VOCAB_SIZE = {vocab_size};\n\n")
+        
+        f.write("const char* vocabulary[] = {\n")
+        for i, word in enumerate(vocab_list):
+            # Escapar aspas duplas se houver
+            clean_word = word.replace('"', '\\"')
+            f.write(f'    "{clean_word}",  // {i}\n')
+        f.write("};\n\n")
+        
+        f.write("#endif // VOCABULARY_H\n")
+
+    print("\n" + "="*70)
+    print("   EXPORTACAO CONCLUIDA!")
+    print("="*70)
+    print(f"\nArquivo salvo em: {output_path}")
+    print("Agora voce pode incluir 'vocabulary.h' no seu codigo Arduino.")
+
+
 def convert_to_tflite():
     """Converte modelo para TFLite e quantiza"""
     print("="*70)
@@ -308,11 +370,17 @@ def run_full_pipeline(model_type: str = "simple"):
         print("="*70 + "\n")
         convert_to_tflite()
 
-        # Etapa 4: Test
+        # Etapa 4/4: Test
         print("\n\n" + "="*70)
-        print("   ETAPA 4/4: TESTE DO MODELO")
+        print("   ETAPA 4/5: TESTE DO MODELO")
         print("="*70 + "\n")
         test_model()
+
+        # Etapa 5/5: Export Vocab
+        print("\n\n" + "="*70)
+        print("   ETAPA 5/5: EXPORTACAO DE VOCABULARIO PARA ESP32")
+        print("="*70 + "\n")
+        export_vocab()
 
         # Resumo final
         print("\n\n" + "="*70)
@@ -326,6 +394,7 @@ def run_full_pipeline(model_type: str = "simple"):
         print(f"  - {OUTPUTS_DIR}/behavior_model.keras")
         print(f"  - {OUTPUTS_DIR}/behavior_model.tflite")
         print(f"  - {OUTPUTS_DIR}/behavior_model_quantized.tflite")
+        print(f"  - esp32_behavior_classifier/vocabulary.h")
         print(f"  - {log_file}")
         print("\n" + "="*70)
 
@@ -346,7 +415,7 @@ def main():
     )
     parser.add_argument(
         "command",
-        choices=["run", "prepare", "train", "convert", "test", "infer"],
+        choices=["run", "prepare", "train", "convert", "test", "infer", "export_vocab"],
         help="Comando a executar"
     )
     parser.add_argument(
@@ -371,6 +440,8 @@ def main():
         train_model(model_type=args.model_type)
     elif args.command == "convert":
         convert_to_tflite()
+    elif args.command == "export_vocab":
+        export_vocab()
     elif args.command == "test":
         test_model()
     elif args.command == "infer":
