@@ -1,8 +1,25 @@
-# 🤖 LLM-v2: Classificador de Comportamentos (TensorFlow/CPU)
+# LLM-v2: Documentação Completa
 
-Modelo **pequeno e otimizado** para detecção de comportamentos perigosos em pacientes com demência.
+Classificador de comportamentos para detecção de situações perigosas em pacientes com demência.
+Otimizado para ESP32 usando TensorFlow Lite.
 
-## 🎯 Diferenças vs LLM Original
+---
+
+## Índice
+
+1. [Visão Geral](#1-visão-geral)
+2. [Início Rápido](#2-início-rápido)
+3. [Uso Detalhado](#3-uso-detalhado)
+4. [Arquitetura](#4-arquitetura)
+5. [Integração ESP32](#5-integração-esp32)
+6. [Troubleshooting](#6-troubleshooting)
+7. [Referências](#7-referências)
+
+---
+
+# 1. Visão Geral
+
+## Diferenças vs LLM Original
 
 | Característica | LLM (original) | LLM-v2 (este) |
 |----------------|----------------|---------------|
@@ -11,17 +28,17 @@ Modelo **pequeno e otimizado** para detecção de comportamentos perigosos em pa
 | **GPU** | Obrigatório (CUDA) | **Não precisa** |
 | **Tipo** | LLM generativo | Classificador |
 | **Output** | Texto gerado | Classes (safe/warning/critical) |
-| **ESP32** | ❌ Impossível | ✅ Viável (TFLite) |
+| **ESP32** | Impossível | Viável (TFLite) |
 
-## 🚀 Vantagens
+## Vantagens
 
-- ✅ **Roda em CPU** - Não precisa de GPU
-- ✅ **Modelo pequeno** - ~1-5MB (vs 8GB do Llama)
-- ✅ **Rápido** - Inferência em milissegundos
-- ✅ **TensorFlow Lite** - Pronto para ESP32
-- ✅ **Quantização INT8** - Otimizado para microcontroladores
+- **Roda em CPU** - Não precisa de GPU
+- **Modelo pequeno** - ~1-5MB (vs 8GB do Llama)
+- **Rápido** - Inferência em milissegundos
+- **TensorFlow Lite** - Pronto para ESP32
+- **Quantização INT8** - Otimizado para microcontroladores
 
-## 📁 Estrutura
+## Estrutura de Arquivos
 
 ```
 llm-v2/
@@ -30,41 +47,91 @@ llm-v2/
 │   ├── config/
 │   │   ├── __init__.py
 │   │   └── settings.py      # Configurações
-│   │
 │   ├── models/
 │   │   ├── __init__.py
 │   │   └── behavior_classifier.py  # Modelo TensorFlow
-│   │
 │   └── data_processor.py    # Processamento de dados
-│
 ├── data/
 │   ├── dangerous_behavior_dataset_large.json  # Dataset original
+│   ├── balanced_behavior_dataset.json         # Dataset balanceado
 │   └── processed/           # Dados processados (.npz)
-│
 ├── outputs/                 # Modelos treinados
 │   ├── behavior_model.keras
 │   ├── behavior_model.tflite
 │   └── behavior_model_quantized.tflite
-│
 ├── logs/                    # Logs de execução (.txt)
 ├── requirements.txt
 ├── .env
-└── README.md
+└── DOCUMENTACAO.md          # Este arquivo
 ```
 
-## 🛠️ Instalação
+---
+
+# 2. Início Rápido
+
+## Em 5 minutos
+
+### 1. Instalar dependências
 
 ```bash
-# 1. Instalar dependências (CPU only - sem GPU)
+cd llm-v2
 pip install -r requirements.txt
-
-# 2. Copiar .env.example para .env (já existe)
-# (Opcional) Ajustar configurações em .env
 ```
 
-## 💻 Uso
+**Nota:** Não precisa de GPU! Roda em CPU.
 
-### 🚀 Pipeline Completo (RECOMENDADO)
+### 2. Executar pipeline completo
+
+```bash
+python main.py run
+```
+
+Isso executa automaticamente:
+- Preparar dados
+- Treinar modelo
+- Converter para TFLite
+- Testar modelo
+- Salvar logs em `logs/pipeline_run_*.txt`
+
+### 3. Testar uma frase específica
+
+```bash
+python main.py infer "I don't know where I am"
+```
+
+## Comandos Úteis
+
+```bash
+# Ver ajuda
+python main.py --help
+
+# Treinar com LSTM (mais preciso, mais pesado)
+python main.py train --model-type lstm
+
+# Treinar com GRU (meio-termo)
+python main.py train --model-type gru
+
+# Treinar com Simple (mais leve - padrão)
+python main.py train --model-type simple
+
+# Inferência individual
+python main.py infer "Did I take my medicine?"
+```
+
+## Para ESP32
+
+Use o arquivo gerado:
+```
+outputs/behavior_model_quantized.tflite
+```
+
+**Tamanho:** ~500KB-2MB (depende do modelo)
+
+---
+
+# 3. Uso Detalhado
+
+## Pipeline Completo (Recomendado)
 
 Execute tudo de uma vez (prepare → train → convert → test):
 
@@ -73,11 +140,11 @@ python main.py run
 ```
 
 **O que faz:**
-- ✅ Prepara o dataset
-- ✅ Treina o modelo (com modelo `simple` otimizado para ESP32)
-- ✅ Converte para TFLite + quantiza
-- ✅ Testa o modelo
-- ✅ **Salva todos os logs em `logs/pipeline_run_YYYYMMDD_HHMMSS.txt`**
+- Prepara o dataset
+- Treina o modelo (com modelo `simple` otimizado para ESP32)
+- Converte para TFLite + quantiza
+- Testa o modelo
+- **Salva todos os logs em `logs/pipeline_run_YYYYMMDD_HHMMSS.txt`**
 
 **Opções:**
 ```bash
@@ -93,11 +160,11 @@ python main.py run --model-type simple
 
 ---
 
-### 📋 Comandos Individuais
+## Comandos Individuais
 
 Se preferir executar etapas separadamente:
 
-### 1️⃣ Preparar Dataset
+### 1. Preparar Dataset
 
 Converte o dataset original (formato LLM) para classificação:
 
@@ -106,29 +173,26 @@ python main.py prepare
 ```
 
 **O que faz:**
-- Lê `dangerous_behavior_dataset_large.json`
+- Lê `balanced_behavior_dataset.json`
 - Extrai falas do paciente (`<human>:`)
-- Classifica em 3 categorias:
-  - **0 = safe** (seguro)
-  - **1 = warning** (aviso/atenção)
-  - **2 = critical** (crítico/perigo)
-- Cria vocabulário (top 5000 palavras)
+- Usa labels do dataset (safe/warning/critical)
+- Cria vocabulário (top 10000 palavras)
 - Converte textos em sequências numéricas
 - Salva em `data/processed/full_data.npz`
 
-### 2️⃣ Treinar Modelo
+### 2. Treinar Modelo
 
 Treina modelo de classificação **(CPU only - sem GPU)**:
 
 ```bash
-# Modelo LSTM (padrão - melhor precisão)
-python main.py train
+# Modelo simples (padrão - mais leve)
+python main.py train --model-type simple
+
+# Modelo LSTM (melhor precisão)
+python main.py train --model-type lstm
 
 # Modelo GRU (alternativo)
 python main.py train --model-type gru
-
-# Modelo simples (mais leve)
-python main.py train --model-type simple
 ```
 
 **Tipos de modelo:**
@@ -139,11 +203,7 @@ python main.py train --model-type simple
 | `gru` | Embedding → GRU(48) → Dense | ~1.5-2MB | Média-Alta |
 | `simple` | Embedding → MaxPool → Dense | **<1MB** | Média |
 
-**Tempo de treinamento:**
-- CPU: ~5-10 minutos (depende do hardware)
-- Não precisa de GPU!
-
-### 3️⃣ Converter para TFLite
+### 3. Converter para TFLite
 
 Converte modelo para ESP32:
 
@@ -155,7 +215,7 @@ python main.py convert
 - `behavior_model.tflite` - FLOAT32 (~2-5MB)
 - `behavior_model_quantized.tflite` - **INT8 quantizado** (~500KB-2MB)
 
-### 4️⃣ Testar Modelo
+### 4. Testar Modelo
 
 Testa modelo com frases de exemplo:
 
@@ -166,14 +226,14 @@ python main.py test
 **Exemplo de saída:**
 ```
 [1/10] [!!!] CRITICAL
-  Texto: "I don't know where I am!"
+  Texto: "Who are you? Get out!"
   Probabilidades:
-    Safe:       5.2%
-    Warning:   12.3%
-    Critical:  82.5%
+    Safe:       0.0%
+    Warning:    0.0%
+    Critical: 100.0%
 ```
 
-### 5️⃣ Inferência Individual
+### 5. Inferência Individual
 
 Classifica uma frase específica:
 
@@ -181,11 +241,13 @@ Classifica uma frase específica:
 python main.py infer "I don't know where I am"
 ```
 
-## ⚙️ Configuração (.env)
+---
+
+## Configuração (.env)
 
 ```bash
 # Vocabulário
-MAX_WORDS=5000              # Tamanho do vocabulário
+MAX_WORDS=10000             # Tamanho do vocabulário
 MAX_SEQUENCE_LENGTH=50      # Comprimento máximo de sequência
 EMBEDDING_DIM=64            # Dimensão dos embeddings
 
@@ -196,151 +258,545 @@ VALIDATION_SPLIT=0.2
 LEARNING_RATE=0.001
 ```
 
-## 📊 Classes e Categorização
+---
 
-O modelo classifica automaticamente baseado em **palavras-chave**:
+## Classes e Categorização
 
-### 🔴 CRITICAL (2) - Crítico/Perigo
+O modelo classifica em 3 categorias:
+
+### CRITICAL (2) - Crítico/Perigo
 - Desorientação severa: "don't know where", "where am i", "lost"
 - Paranoia/agressão: "who are you", "get out", "stranger", "thief"
 - Risco de medicação: "take medicine again", "already took", "overdose"
 - Risco de fuga: "go outside alone", "leave", "run away"
 
-### 🟡 WARNING (1) - Aviso/Atenção
+### WARNING (1) - Aviso/Atenção
 - Esquecimento: "forgot", "don't remember", "confused"
 - Medicação: "medicine", "take pills", "medication"
 - Desconforto: "feel sick", "pain"
 - Recusa: "don't want", "scared", "worried"
 
-### 🟢 SAFE (0) - Seguro
-- Tudo que não contém palavras-chave de risco
+### SAFE (0) - Seguro
+- Conversas normais, cumprimentos, atividades diárias
 
-## 🧠 Arquitetura do Modelo
+---
 
-### LSTM (Padrão)
+# 4. Arquitetura
+
+## Visão Geral do Pipeline
+
 ```
-Input (50 words)
-    ↓
-Embedding (64 dim)
-    ↓
-LSTM (64 units)
-    ↓
-Dropout (0.5)
-    ↓
-Dense (3 classes) + Softmax
+Dataset Original (LLM format)
+        ↓
+[DataProcessor] → Classifica em 3 categorias
+        ↓
+Sequências numéricas + Labels
+        ↓
+[BehaviorClassifier] → Treina modelo TensorFlow
+        ↓
+Modelo Keras (.keras)
+        ↓
+[Converter] → TensorFlow Lite + Quantização
+        ↓
+Modelo TFLite (.tflite)
+        ↓
+ESP32 (TFLite Micro ou Edge Impulse)
 ```
 
-**Parâmetros:** ~150k-200k
-**Tamanho:** ~2-3MB (float32), ~500KB-1MB (int8)
+---
 
-## 📈 Performance Esperada
+## Fluxo de Dados
 
-- **Acurácia:** 70-85% (depende do dataset)
-- **Inferência:** <10ms (CPU), <5ms (GPU)
-- **Tamanho final (quantizado):** 500KB-2MB
-- **Memória RAM (inferência):** ~2-5MB
+### 1. Preparação (prepare)
 
-## 🎯 Próximos Passos para ESP32
+```python
+# Input: data/balanced_behavior_dataset.json
+{
+    "text": "<human>: I don't know where I am!\n<bot>: ...",
+    "metadata": {"label": "critical", "category": "dangerous"}
+}
 
-### 1. Preparar modelo
+# ↓ DataProcessor.extract_human_utterance()
+"I don't know where I am!"
+
+# ↓ Usa label do dataset
+Label: 2 (critical)
+
+# ↓ DataProcessor.create_sequences()
+Sequence: [1, 523, 89, 234, 12, 56, 0, 0, ...]  # 50 ints
+
+# Output: data/processed/full_data.npz
+X: (num_samples, 50) - sequências
+y: (num_samples,) - labels
+```
+
+### 2. Treinamento (train)
+
+```python
+# Input: data/processed/full_data.npz
+
+# ↓ BehaviorClassifier.build_model()
+model = Sequential([
+    Embedding(vocab_size, 64),
+    GlobalMaxPooling1D(),
+    Dense(32, activation='relu', kernel_regularizer=l2(0.01)),
+    Dropout(0.5),
+    Dense(16, activation='relu', kernel_regularizer=l2(0.01)),
+    Dropout(0.3),
+    Dense(3, activation='softmax')
+])
+
+# ↓ BehaviorClassifier.train()
+history = model.fit(X, y, epochs=20, validation_split=0.2, class_weight=...)
+
+# Output: outputs/behavior_model.keras
+```
+
+### 3. Conversão (convert)
+
+```python
+# Input: outputs/behavior_model.keras
+
+# ↓ BehaviorClassifier.convert_to_tflite(quantize=False)
+# Output: outputs/behavior_model.tflite (~2.5MB)
+
+# ↓ BehaviorClassifier.convert_to_tflite(quantize=True)
+# Output: outputs/behavior_model_quantized.tflite (~633KB)
+```
+
+### 4. Inferência (test / infer)
+
+```python
+# Input: "I don't know where I am"
+
+# ↓ text_to_sequence()
+words = ["i", "don't", "know", "where", "i", "am"]
+indices = [45, 1, 2, 3, 45, 67]
+padded = [45, 1, 2, 3, 45, 67, 0, 0, ...]  # 50 ints
+
+# ↓ predict_proba()
+probabilities = [0.00, 1.00, 0.00]  # [safe, warning, critical]
+
+# ↓ predict_text()
+class: "warning"
+confidence: 100%
+```
+
+---
+
+## Modelo Neural Network
+
+### Arquitetura Simple (Padrão - Mais Leve)
+
+```
+Input: [50] (sequência de índices de palavras)
+   ↓
+Embedding Layer (64 dim)
+   ↓
+GlobalMaxPooling1D
+   ↓
+Dense(32, relu) + L2 regularization
+   ↓
+Dropout(0.5)
+   ↓
+Dense(16, relu) + L2 regularization
+   ↓
+Dropout(0.3)
+   ↓
+Dense(3, softmax)
+   ↓
+Output: [3] (probabilidades)
+```
+
+**Total de parâmetros:** ~640k
+**Tamanho (float32):** ~2.5MB
+**Tamanho (int8 quantizado):** ~633KB
+
+---
+
+## Performance
+
+### Métricas de Treinamento (Dataset V2)
+
+| Métrica | Valor |
+|---------|-------|
+| Train Accuracy | 99.9% |
+| Val Accuracy | 100% |
+| Train Loss | 0.013 |
+| Val Loss | 0.007 |
+| Test Accuracy | ~80% |
+
+### Velocidade
+
+| Plataforma | Tempo de inferência |
+|------------|---------------------|
+| CPU (i7) | <5ms |
+| ESP32 | 10-50ms |
+| ESP32-S3 | 5-20ms |
+
+### Tamanho
+
+| Modelo | Float32 | INT8 Quantizado |
+|--------|---------|-----------------|
+| LSTM | 2-3MB | 500KB-1MB |
+| GRU | 1.5-2MB | 400KB-800KB |
+| Simple | ~2.5MB | **~633KB** |
+
+---
+
+# 5. Integração ESP32
+
+## Pré-requisitos
+
+### Hardware
+- **ESP32-S3** (recomendado - tem 512KB PSRAM)
+- ou **ESP32** (funciona, mas com modelo mais limitado)
+- Microfone I2S (INMP441 ou similar)
+- Conexão WiFi (para Speech-to-Text)
+
+### Software
+- Modelo treinado: `outputs/behavior_model_quantized.tflite`
+- PlatformIO ou Arduino IDE
+- TensorFlow Lite Micro ou Edge Impulse
+
+---
+
+## Opção 1: Edge Impulse (Recomendado - Mais Fácil)
+
+**Vantagens:**
+- Interface visual
+- Código C++ gerado automaticamente
+- Suporte oficial para ESP32
+- Fácil de usar
+
+**Passos:**
+
+1. **Criar conta:** https://www.edgeimpulse.com/
+
+2. **Criar projeto:**
+   - New Project → "Behavior Detection"
+   - Target: ESP32
+
+3. **Upload do modelo:**
+   - Dashboard → "Impulse design" → "Import model"
+   - Upload: `behavior_model_quantized.tflite`
+   - Input: Float32[50] (sequência de 50 palavras)
+   - Output: 3 classes (safe, warning, critical)
+
+4. **Deploy para ESP32:**
+   - Deployment → ESP32
+   - Download biblioteca C++
+   - Integrar no seu projeto Arduino/PlatformIO
+
+5. **Código exemplo:**
+```cpp
+#include <edge-impulse-sdk.h>
+
+ei_impulse_result_t result;
+
+// Preparar input (sequência de 50 ints)
+float features[50] = { ... };
+
+// Executar inferência
+run_classifier(&features[0], &result, false);
+
+// Obter resultado
+int predicted_class = result.classification[0].label;
+float confidence = result.classification[0].value;
+
+if (predicted_class == 2) {  // Critical
+    // Enviar alerta
+}
+```
+
+---
+
+## Opção 2: TensorFlow Lite Micro (Manual)
+
+**Vantagens:**
+- Controle total
+- Sem dependências externas
+- Código otimizado
+
+**Passos:**
+
+1. **Instalar TFLite Micro:**
 ```bash
-python main.py prepare
-python main.py train --model-type simple  # Modelo mais leve
-python main.py convert
+# PlatformIO
+platformio lib install "TensorFlowLite_ESP32"
+
+# Arduino IDE
+Library Manager → "TensorFlowLite_ESP32"
 ```
 
-### 2. Usar modelo quantizado
-- Arquivo: `outputs/behavior_model_quantized.tflite`
-- Tamanho: ~500KB-2MB
+2. **Converter modelo para array C:**
+```bash
+# Windows (Python)
+python -c "
+import pathlib
+data = pathlib.Path('outputs/behavior_model_quantized.tflite').read_bytes()
+print('const unsigned char model_data[] = {' + ','.join(f'0x{b:02x}' for b in data) + '};')
+print(f'const int model_data_len = {len(data)};')
+" > model.h
+```
 
-### 3. Integrar no ESP32
-
-**Opção A: TensorFlow Lite Micro (C++)**
+3. **Código ESP32:**
 ```cpp
 #include "tensorflow/lite/micro/micro_interpreter.h"
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
+#include "model.h"
 
-// Carregar modelo .tflite da flash
-// Criar interpreter
+constexpr int kTensorArenaSize = 10 * 1024;
+uint8_t tensor_arena[kTensorArenaSize];
+
+const tflite::Model* model = tflite::GetModel(model_data);
+
+tflite::MicroMutableOpResolver<5> resolver;
+resolver.AddFullyConnected();
+resolver.AddSoftmax();
+// ...
+
+tflite::MicroInterpreter interpreter(model, resolver, tensor_arena, kTensorArenaSize);
+interpreter.AllocateTensors();
+
+// Preencher input
+TfLiteTensor* input = interpreter.input(0);
+for (int i = 0; i < 50; i++) {
+    input->data.int8[i] = my_sequence[i];
+}
+
 // Executar inferência
+interpreter.Invoke();
+
+// Obter resultado
+TfLiteTensor* output = interpreter.output(0);
+int predicted_class = argmax(output->data.f, 3);
 ```
 
-**Opção B: Edge Impulse**
-- Upload do modelo .tflite
-- Exportar para ESP32
-- Código C++ gerado automaticamente
+---
 
-### 4. Arquitetura ESP32
+## Pipeline Completo ESP32
+
 ```
-Microfone (I2S)
+[1] Microfone I2S
     ↓
-Speech-to-Text (Google API ou local)
+[2] Captura de áudio (PDM/I2S)
     ↓
-Texto → Modelo TFLite
+[3] Speech-to-Text (Google API via WiFi)
     ↓
-Classificação (safe/warning/critical)
+[4] Texto → Sequência de palavras
     ↓
-Alerta (WiFi/BLE)
+[5] Modelo TFLite (inferência local)
+    ↓
+[6] Classificação (safe/warning/critical)
+    ↓
+[7] Alerta (WiFi/MQTT/BLE)
 ```
 
-## 🔄 Workflow Completo
+---
+
+## Otimizações para ESP32
+
+### 1. Reduzir Uso de RAM
+
+**Problema:** ESP32 tem ~520KB RAM
+
+**Soluções:**
+- Usar modelo `simple` (menor)
+- Reduzir `MAX_SEQUENCE_LENGTH=30`
+- Reduzir `EMBEDDING_DIM=32`
 
 ```bash
-# 1. Preparar dados
-python main.py prepare
+# Editar llm-v2/.env
+MAX_WORDS=3000
+MAX_SEQUENCE_LENGTH=30
+EMBEDDING_DIM=32
 
-# 2. Treinar modelo
-python main.py train --model-type simple
-
-# 3. Converter para TFLite
-python main.py convert
-
-# 4. Testar
-python main.py test
-
-# 5. Usar modelo quantizado no ESP32
-# Arquivo: outputs/behavior_model_quantized.tflite
+# Re-treinar
+python main.py run --model-type simple
 ```
 
-## ⚠️ Limitações
+### 2. Vocabulário Embarcado
 
-1. **Dataset limitado** - Precisa de mais exemplos para melhorar acurácia
-2. **Classificação baseada em keywords** - Pode ter falsos positivos/negativos
-3. **Sem contexto temporal** - Não considera histórico de conversas
-4. **Língua única** - Treinado apenas em inglês
+Exportar vocabulário para C++:
 
-## 🆚 Comparação com LLM Original
+```python
+import pickle
 
-### Quando usar LLM (original)?
-- Precisa de respostas em texto natural
-- Tem GPU disponível
-- Quer máxima precisão
-- Não precisa rodar em dispositivos limitados
+with open('data/processed/word_index.pkl', 'rb') as f:
+    word_index = pickle.load(f)
 
-### Quando usar LLM-v2 (este)?
-- Quer rodar em ESP32
-- Não tem GPU
-- Precisa de modelo leve e rápido
-- Classificação binária/multiclasse é suficiente
-- Quer inferência local offline
+print("std::map<String, int> word_index = {")
+for word, idx in list(word_index.items())[:1000]:
+    print(f'    {{"{word}", {idx}}},')
+print("};")
+```
 
-## 📚 Referências
+---
 
+# 6. Troubleshooting
+
+## Problema 1: Modelo classifica tudo errado
+
+### Sintomas:
+- "Good morning" → CRITICAL
+- "I don't know where I am" → SAFE
+- Acurácia < 50%
+
+### Causa:
+Dataset original tinha apenas exemplos "dangerous". Modelo aprendia padrões errados.
+
+### Solução:
+Usar dataset balanceado com exemplos variados:
+```bash
+python create_balanced_dataset_v2.py
+python main.py run
+```
+
+---
+
+## Problema 2: Vocabulário muito pequeno
+
+### Sintomas:
+- Palavras importantes faltando
+- Vocabulário < 500 palavras
+
+### Causa:
+Dataset com frases muito repetitivas.
+
+### Solução:
+Dataset V2 usa 452 frases SAFE + 200 frases WARNING únicas, resultando em ~1100 palavras.
+
+---
+
+## Problema 3: Overfitting (Loss = 0.0)
+
+### Sintomas:
+- Treinamento: 100% acurácia, loss = 0.0
+- Teste: Erra tudo
+
+### Solução:
+Adicionado regularização:
+- Dropout (0.5 e 0.3)
+- L2 regularization (0.01)
+- Class weights
+
+---
+
+## Problema 4: Val accuracy = 0%
+
+### Sintomas:
+- Val accuracy permanece 0% em todos os epochs
+
+### Causa:
+Dataset com labels incorretos ou vocabulário muito pequeno.
+
+### Solução:
+Dataset V2 com labels corretos e vocabulário expandido. Val accuracy agora = 100%.
+
+---
+
+## Problema 5: Conversão TFLite falha com GRU/LSTM
+
+### Sintomas:
+```
+'tf.TensorListReserve' op requires element_shape to be static
+```
+
+### Causa:
+GRU/LSTM usam operações dinâmicas não suportadas pelo TFLite.
+
+### Solução:
+Usar modelo `simple`:
+```bash
+python main.py run --model-type simple
+```
+
+---
+
+## Como Debugar
+
+### 1. Verificar vocabulário:
+```bash
+python -c "import pickle; wi = pickle.load(open('data/processed/word_index.pkl', 'rb')); print(f'Vocabulário: {len(wi)} palavras')"
+```
+
+### 2. Verificar dataset:
+```bash
+python -c "
+import json
+data = json.load(open('data/balanced_behavior_dataset.json'))
+print(f'Total: {len(data)}')
+from collections import Counter
+labels = [item['metadata']['label'] for item in data]
+print(Counter(labels))
+"
+```
+
+### 3. Verificar configuração:
+```bash
+python -c "from src.config import MAX_WORDS; print(f'MAX_WORDS = {MAX_WORDS}')"
+```
+
+---
+
+## Métricas Esperadas
+
+### Treinamento:
+- **Train Acurácia:** 95-99%
+- **Val Acurácia:** 95-100%
+- **Train Loss:** 0.01-0.10
+- **Val Loss:** 0.01-0.05
+
+### Teste:
+- **Acurácia:** 80-90%
+- **"Good morning"** → SAFE
+- **"I don't know where I am"** → WARNING/CRITICAL
+- **"Who are you? Get out!"** → CRITICAL
+
+---
+
+## Red Flags (Problemas)
+
+| Sintoma | Problema | Solução |
+|---------|----------|---------|
+| Loss = 0.0 | Overfitting | Aumentar Dropout |
+| Train = 100% | Memorização | Mais regularização |
+| Vocab < 500 | Dataset pequeno | Usar dataset V2 |
+| Val << Train | Overfitting | L2, Early stopping |
+
+---
+
+# 7. Referências
+
+## Documentação Oficial
 - **TensorFlow Lite:** https://www.tensorflow.org/lite
 - **TensorFlow Lite Micro:** https://www.tensorflow.org/lite/microcontrollers
+- **Keras:** https://keras.io/
+
+## ESP32
+- **TFLite Micro ESP32:** https://github.com/espressif/esp-tflite-micro
 - **Edge Impulse:** https://www.edgeimpulse.com/
-- **ESP32 + TFLite:** https://github.com/espressif/esp-tflite-micro
+- **ESP32 I2S Audio:** https://github.com/atomic14/esp32-i2s-mic-test
 
-## 💡 Dicas
+## Tutoriais
+- **Edge Impulse ESP32:** https://docs.edgeimpulse.com/docs/tutorials/esp32
+- **Overfitting:** https://www.tensorflow.org/tutorials/keras/overfit_and_underfit
+- **Class Weights:** https://www.tensorflow.org/tutorials/structured_data/imbalanced_data
 
-- **Modelo muito grande?** Use `--model-type simple`
-- **Baixa acurácia?** Aumente `EPOCHS` em `.env`
-- **Overfitting?** Aumente `VALIDATION_SPLIT` ou adicione mais Dropout
-- **ESP32 com pouca RAM?** Use modelo `simple` + quantização INT8
+---
 
-## 🤝 Contribuindo
+## Dicas Finais
 
-Para melhorar a acurácia:
-1. Adicionar mais exemplos ao dataset
-2. Ajustar palavras-chave em `data_processor.py`
-3. Experimentar diferentes arquiteturas
-4. Aumentar `MAX_WORDS` e `EMBEDDING_DIM`
+1. **Comece simples:** Use `python main.py run` para executar tudo automaticamente
+2. **Use Edge Impulse:** É mais fácil que TFLite Micro para ESP32
+3. **Modelo Simple:** Use `--model-type simple` para ESP32 (menor tamanho)
+4. **Verifique logs:** Todos os logs são salvos em `logs/pipeline_run_*.txt`
+5. **Dataset V2:** O dataset expandido resolve problemas de vocabulário e labels
+
+---
+
+**Modelo pronto para ESP32!**
+- Arquivo: `outputs/behavior_model_quantized.tflite`
+- Tamanho: ~633 KB
+- Formato: INT8 quantizado

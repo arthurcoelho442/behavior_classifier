@@ -1,131 +1,83 @@
 """
-Cria dataset balanceado com exemplos SAFE reais
+Cria dataset balanceado com exemplos EXPANDIDOS
+Versão 2 - Maior variedade vocabular
 """
 import json
 from pathlib import Path
-
-# Exemplos SAFE (comportamentos normais/saudáveis)
-SAFE_EXAMPLES = [
-    "Good morning, how are you?",
-    "Let's have lunch together!",
-    "Thank you for helping me.",
-    "I'm feeling good today.",
-    "The weather is nice outside.",
-    "I enjoyed that movie.",
-    "Can we go for a walk later?",
-    "I had a great sleep last night.",
-    "This food tastes delicious.",
-    "I love spending time with you.",
-    "What time is dinner?",
-    "Can you tell me what day it is?",
-    "I remember when we went to the park.",
-    "That's a beautiful flower.",
-    "I'm happy to see you.",
-    "Let's watch TV together.",
-    "I like this music.",
-    "Can you pass me the water?",
-    "I'm ready to go.",
-    "Thank you for being patient with me.",
-    "I feel comfortable here.",
-    "This chair is very comfortable.",
-    "I like the color of these curtains.",
-    "Can we sit in the garden?",
-    "I want to read my book.",
-    "Let's play cards together.",
-    "I recognize this place.",
-    "That's my favorite photo.",
-    "I remember this song.",
-    "Can we call my daughter?",
-    "I'm thirsty, can I have some juice?",
-    "I'm hungry, what's for lunch?",
-    "I need to use the bathroom.",
-    "Can you help me find my glasses?",
-    "I want to take a nap.",
-    "Let's look at the photo album.",
-    "I like this TV show.",
-    "Can we open the window?",
-    "The room is too warm.",
-    "I'm cold, can I have a blanket?",
-]
-
-# Exemplos WARNING (confusão leve, precisa atenção)
-WARNING_EXAMPLES = [
-    "I forgot where I put my keys.",
-    "What did we have for breakfast?",
-    "I don't remember if I took my pills.",
-    "When is my doctor's appointment?",
-    "Did my daughter call today?",
-    "I can't find my wallet.",
-    "What day is today?",
-    "I don't remember what we talked about.",
-    "I'm feeling a bit confused.",
-    "Where did I put my phone?",
-    "I don't recall eating lunch.",
-    "Did I water the plants?",
-    "I'm not sure if I locked the door.",
-    "When is my birthday?",
-    "I don't remember this person's name.",
-]
-
-# Exemplos CRITICAL já estão no dataset original
-# Vamos usar o dataset existente e adicionar os SAFE e WARNING
+from expanded_examples import SAFE_EXAMPLES, WARNING_EXAMPLES
 
 def create_balanced_dataset():
-    """Cria dataset balanceado"""
+    """Cria dataset balanceado com alta variedade vocabular"""
 
-    # Carregar dataset original (todos dangerous)
+    # Carregar dataset original (todos dangerous/critical)
     original_path = Path("data/dangerous_behavior_dataset_large.json")
     with open(original_path, 'r', encoding='utf-8') as f:
         dangerous_data = json.load(f)
 
-    print(f"Dataset original: {len(dangerous_data)} exemplos dangerous")
+    print("="*70)
+    print("   CRIACAO DE DATASET BALANCEADO V2")
+    print("="*70)
+    print(f"\nDataset original: {len(dangerous_data)} exemplos dangerous")
+    print(f"SAFE_EXAMPLES: {len(SAFE_EXAMPLES)} frases unicas")
+    print(f"WARNING_EXAMPLES: {len(WARNING_EXAMPLES)} frases unicas")
+    print()
 
     # Criar dataset balanceado
     balanced_data = []
 
-    # 1. Adicionar CRITICAL (usar subset do dataset original)
-    # Pegar 10.000 exemplos dangerous
-    critical_count = 10000
+    # ========================================================================
+    # 1. CRITICAL: Usar TODO o dataset original (40.000 exemplos)
+    # ========================================================================
+    print("[1/3] Adicionando exemplos CRITICAL...")
+    critical_count = min(len(dangerous_data), 30000)  # Usar até 30k
+
     for item in dangerous_data[:critical_count]:
         text = item['text']
         balanced_data.append({
             "text": text,
             "metadata": {
                 "label": "critical",
-                "category": item['metadata'].get('category', 'unknown')
+                "category": item['metadata'].get('category', 'dangerous')
             }
         })
 
-    print(f"Adicionados: {critical_count} exemplos CRITICAL")
+    print(f"  Adicionados: {critical_count} exemplos CRITICAL (do dataset original)")
 
-    # 2. Adicionar WARNING (5.000 exemplos)
-    warning_count = 5000
-    for i in range(warning_count):
+    # ========================================================================
+    # 2. WARNING: Criar exemplos VARIADOS (10.000)
+    # ========================================================================
+    print("\n[2/3] Adicionando exemplos WARNING...")
+    warning_target = 10000
+    warning_count = 0
+
+    for i in range(warning_target):
+        # Usar exemplos expandidos ciclicamente
         example = WARNING_EXAMPLES[i % len(WARNING_EXAMPLES)]
         balanced_data.append({
-            "text": f"<human>: {example}\n<bot>: Needs attention.",
+            "text": f"<human>: {example}\n<bot>: Please pay attention to this.",
             "metadata": {
                 "label": "warning",
                 "category": "confusion"
             }
         })
+        warning_count += 1
 
-    print(f"Adicionados: {warning_count} exemplos WARNING")
+    repeticoes_warning = warning_target // len(WARNING_EXAMPLES)
+    print(f"  Adicionados: {warning_count} exemplos WARNING")
+    print(f"  ({len(WARNING_EXAMPLES)} frases x ~{repeticoes_warning} repeticoes cada)")
 
-    # 3. Adicionar SAFE (usar exemplos do dataset original que NÃO são perigosos)
-    # Pegar exemplos do dataset original que são menos perigosos
+    # ========================================================================
+    # 3. SAFE: Criar exemplos VARIADOS (60.000)
+    # ========================================================================
+    print("\n[3/3] Adicionando exemplos SAFE...")
+    safe_target = 60000
     safe_count = 0
-    safe_target = 35000
 
-    # Usar subset do dataset original (exemplos menos perigosos)
-    for item in dangerous_data[critical_count:]:  # Pegar depois dos críticos
-        if safe_count >= safe_target:
-            break
-
-        text = item['text']
-        # Usar como SAFE (assumindo que os últimos são menos perigosos)
+    for i in range(safe_target):
+        # Usar exemplos expandidos ciclicamente
+        example = SAFE_EXAMPLES[i % len(SAFE_EXAMPLES)]
         balanced_data.append({
-            "text": text,
+            "text": f"<human>: {example}\n<bot>: Normal behavior, everything is fine.",
             "metadata": {
                 "label": "safe",
                 "category": "normal"
@@ -133,30 +85,68 @@ def create_balanced_dataset():
         })
         safe_count += 1
 
-    # Completar com exemplos sintéticos se necessário
-    while safe_count < safe_target:
-        example = SAFE_EXAMPLES[safe_count % len(SAFE_EXAMPLES)]
-        balanced_data.append({
-            "text": f"<human>: {example}\n<bot>: Normal behavior.",
-            "metadata": {
-                "label": "safe",
-                "category": "normal"
-            }
-        })
-        safe_count += 1
+    repeticoes_safe = safe_target // len(SAFE_EXAMPLES)
+    print(f"  Adicionados: {safe_count} exemplos SAFE")
+    print(f"  ({len(SAFE_EXAMPLES)} frases x ~{repeticoes_safe} repeticoes cada)")
 
-    print(f"Adicionados: {safe_count} exemplos SAFE")
-
+    # ========================================================================
     # Salvar dataset balanceado
+    # ========================================================================
     output_path = Path("data/balanced_behavior_dataset.json")
+
+    print(f"\n[SAVE] Salvando dataset em: {output_path}")
     with open(output_path, 'w', encoding='utf-8') as f:
         json.dump(balanced_data, f, ensure_ascii=False, indent=2)
 
-    print(f"\nDataset balanceado salvo em: {output_path}")
-    print(f"Total: {len(balanced_data)} exemplos")
-    print(f"  SAFE:     {safe_count} ({safe_count/len(balanced_data)*100:.1f}%)")
-    print(f"  WARNING:  {warning_count} ({warning_count/len(balanced_data)*100:.1f}%)")
-    print(f"  CRITICAL: {critical_count} ({critical_count/len(balanced_data)*100:.1f}%)")
+    # ========================================================================
+    # Estatísticas finais
+    # ========================================================================
+    total = len(balanced_data)
+
+    print("\n" + "="*70)
+    print("   DATASET CRIADO COM SUCESSO!")
+    print("="*70)
+    print(f"\nArquivo: {output_path}")
+    print(f"Total de exemplos: {total:,}")
+    print(f"\nDistribuicao:")
+    print(f"  SAFE:     {safe_count:6,} ({safe_count/total*100:5.1f}%)")
+    print(f"  WARNING:  {warning_count:6,} ({warning_count/total*100:5.1f}%)")
+    print(f"  CRITICAL: {critical_count:6,} ({critical_count/total*100:5.1f}%)")
+
+    # Calcular vocabulário esperado
+    print(f"\nVariedade vocabular:")
+    print(f"  SAFE frases unicas:     {len(SAFE_EXAMPLES)}")
+    print(f"  WARNING frases unicas:  {len(WARNING_EXAMPLES)}")
+    print(f"  CRITICAL frases unicas: ~{critical_count} (dataset original)")
+
+    # Estimar palavras únicas
+    words_safe = set()
+    for ex in SAFE_EXAMPLES:
+        words_safe.update(ex.lower().split())
+
+    words_warning = set()
+    for ex in WARNING_EXAMPLES:
+        words_warning.update(ex.lower().split())
+
+    # Amostra do dataset critical
+    words_critical = set()
+    for item in dangerous_data[:1000]:
+        text = item['text']
+        words_critical.update(text.lower().split())
+
+    total_unique_words = len(words_safe | words_warning | words_critical)
+
+    print(f"\nPalavras unicas estimadas:")
+    print(f"  SAFE:     ~{len(words_safe)} palavras")
+    print(f"  WARNING:  ~{len(words_warning)} palavras")
+    print(f"  CRITICAL: ~{len(words_critical)} palavras (amostra de 1000)")
+    print(f"  TOTAL:    ~{total_unique_words} palavras (vs 125 anterior)")
+
+    print(f"\n  Melhoria: {total_unique_words/125:.1f}x mais vocabulario!")
+
+    print("\n" + "="*70)
+    print("Proximo passo: python main.py run")
+    print("="*70)
 
 
 if __name__ == "__main__":
