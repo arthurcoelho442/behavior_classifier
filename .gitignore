@@ -28,7 +28,6 @@ logs/
 
 # Outputs
 outputs/
-models/
 *.pt
 *.pth
 *.bin
