@@ -183,6 +183,67 @@ def export_vocab():
     print(f"\nArquivo salvo em: {output_path}")
     print("Agora voce pode incluir 'vocabulary.h' no seu codigo Arduino.")
 
+    # Exportar tambem para a pasta TFLite Micro
+    output_path_tflm = Path("esp32_tflite_micro") / "vocabulary.h"
+    if output_path_tflm.parent.exists():
+        with open(output_path_tflm, 'w', encoding='utf-8') as f:
+            f.write("// ARQUIVO GERADO AUTOMATICAMENTE POR main.py export_vocab\n")
+            f.write("// NAO EDITE MANUALMENTE\n\n")
+            f.write("#ifndef VOCABULARY_H\n")
+            f.write("#define VOCABULARY_H\n\n")
+            f.write(f"const int VOCAB_SIZE = {vocab_size};\n\n")
+            f.write("const char* vocabulary[] = {\n")
+            for i, word in enumerate(vocab_list):
+                clean_word = word.replace('"', '\\"')
+                f.write(f'    "{clean_word}",  // {i}\n')
+            f.write("};\n\n")
+            f.write("#endif // VOCABULARY_H\n")
+        print(f"Arquivo salvo tambem em: {output_path_tflm}")
+
+
+def export_model_header():
+    """Converte .tflite para array C (model_data.h) para TFLite Micro"""
+    print("="*70)
+    print("   EXPORTACAO DE MODELO (C ARRAY)")
+    print("="*70)
+
+    tflite_path = OUTPUTS_DIR / "behavior_model_quantized.tflite"
+    output_path = Path("esp32_tflite_micro") / "model_data.h"
+
+    if not tflite_path.exists():
+        print(f"ERRO: Modelo nao encontrado em {tflite_path}")
+        print("Execute: python main.py convert")
+        return
+
+    if not output_path.parent.exists():
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"Lendo: {tflite_path}")
+    with open(tflite_path, 'rb') as f:
+        data = f.read()
+
+    print(f"Gerando header C com {len(data)} bytes...")
+    
+    with open(output_path, 'w') as f:
+        f.write("// ARQUIVO GERADO AUTOMATICAMENTE POR main.py export_model_header\n")
+        f.write(f"// Origem: {tflite_path.name}\n")
+        f.write(f"// Tamanho: {len(data)} bytes\n\n")
+        f.write("#ifndef MODEL_DATA_H\n")
+        f.write("#define MODEL_DATA_H\n\n")
+        f.write(f"const unsigned int g_model_len = {len(data)};\n")
+        f.write("const unsigned char g_model[] = {\n")
+        
+        # Escrever bytes em hex
+        for i, byte in enumerate(data):
+            f.write(f"0x{byte:02x}, ")
+            if (i + 1) % 12 == 0:
+                f.write("\n")
+        
+        f.write("\n};\n\n")
+        f.write("#endif // MODEL_DATA_H\n")
+
+    print(f"Arquivo salvo em: {output_path}")
+
 
 def convert_to_tflite():
     """Converte modelo para TFLite e quantiza"""
@@ -376,11 +437,12 @@ def run_full_pipeline(model_type: str = "simple"):
         print("="*70 + "\n")
         test_model()
 
-        # Etapa 5/5: Export Vocab
+        # Etapa 5/5: Export Vocab & Model
         print("\n\n" + "="*70)
-        print("   ETAPA 5/5: EXPORTACAO DE VOCABULARIO PARA ESP32")
+        print("   ETAPA 5/5: EXPORTACAO DE ARQUIVOS PARA ESP32")
         print("="*70 + "\n")
         export_vocab()
+        export_model_header()
 
         # Resumo final
         print("\n\n" + "="*70)
@@ -442,6 +504,7 @@ def main():
         convert_to_tflite()
     elif args.command == "export_vocab":
         export_vocab()
+        export_model_header()
     elif args.command == "test":
         test_model()
     elif args.command == "infer":

@@ -17,26 +17,23 @@ The Python environment handles data preparation, model training, and conversion 
 *   **Entry Point:** `main.py` (CLI for all tasks).
 *   **Data Processing:** `src/data_processor.py` converts text to numerical sequences.
 *   **Model:** `src/models/behavior_classifier.py` defines Keras models (Simple, GRU, LSTM).
-*   **Output:** Generates `.tflite` files (Float32 and Int8 Quantized) in `outputs/`.
+*   **Output:** Generates `.tflite` files and C++ headers in `outputs/` and ESP32 folders.
 
 ### 2. Embedded Inference (ESP32 Side)
-The `esp32_behavior_classifier/` directory contains the C++ code for the microcontroller.
+Two implementation options are provided:
 
-*   **Framework:** Arduino + Edge Impulse SDK / TensorFlow Lite Micro.
-*   **Input:** Sequence of 50 integers (word indices from a fixed vocabulary).
-*   **Process:** Speech -> Text (assumed external/cloud) -> Tokenization -> TFLite Model -> Classification.
+*   **Edge Impulse Style (`esp32_behavior_classifier/`)**: Uses Edge Impulse SDK for inference.
+*   **Standard TFLite Micro (`esp32_tflite_micro/`)**: Uses standard `TensorFlowLite_ESP32` library. Uses `model_data.h` (C array) and `vocabulary.h`.
 
 ## Key Files & Directories
 
 | Path | Description |
 | :--- | :--- |
-| `main.py` | **Primary CLI**. Orchestrates preparation, training, conversion, and testing. |
-| `requirements.txt` | Python dependencies (TensorFlow, NumPy, Scikit-learn). |
-| `src/config/settings.py` | Configuration (Vocab size=1100, Max Seq Length=50, etc.). |
-| `src/models/` | Keras model definitions. |
-| `data/` | JSON datasets and processed `.npz` files. |
-| `outputs/` | Artifacts: `.keras` models, `.tflite` files (deploy these to ESP32). |
-| `esp32_behavior_classifier/` | Arduino sketch (`.ino`) for the ESP32 implementation. |
+| `main.py` | **Primary CLI**. Orchestrates preparation, training, conversion, testing, and C++ export. |
+| `requirements.txt` | Python dependencies. |
+| `esp32_tflite_micro/` | **New!** Pure TFLite Micro implementation for Arduino/PlatformIO. |
+| `esp32_behavior_classifier/` | Edge Impulse compatible implementation. |
+| `outputs/` | Trained models (`.keras`, `.tflite`). |
 
 ## Development Workflows
 
@@ -46,26 +43,20 @@ pip install -r requirements.txt
 ```
 
 ### Full Pipeline (Recommended)
-Executes: Prepare Data -> Train -> Convert to TFLite -> Test
+Executes: Prepare -> Train -> Convert -> Test -> Export to ESP32
 ```bash
 python main.py run --model-type simple
 ```
-*Note: `--model-type simple` is preferred for ESP32 due to lower RAM usage.*
 
 ### Individual Steps
-*   **Prepare Data:** `python main.py prepare`
-*   **Train Model:** `python main.py train --model-type [simple|gru|lstm]`
-*   **Convert to TFLite:** `python main.py convert`
-*   **Test Accuracy:** `python main.py test`
+*   **Export Vocab & Model:** `python main.py export_vocab` (Updates `.h` files in ESP32 folders).
 *   **Single Inference:** `python main.py infer "I don't know where I am"`
 
-### ESP32 Deployment
-1.  Run the pipeline to generate `outputs/behavior_model_quantized.tflite`.
-2.  Use **Edge Impulse** or **TFLite Micro** to load this model.
-3.  The C++ vocabulary map is located in `esp32_behavior_classifier/esp32_behavior_classifier.ino` (or generated via helper scripts).
+## Deployment on ESP32
+1.  Run `python main.py run`.
+2.  The files `model_data.h` and `vocabulary.h` will be updated in `esp32_tflite_micro/`.
+3.  Open the `.ino` in Arduino IDE, install `TensorFlowLite_ESP32` library, and flash.
 
 ## Conventions
-*   **Code Style:** Python (PEP 8), C++ (Arduino style).
-*   **Model Constraints:** ESP32 has limited RAM (~500KB usually). Keep models small (<1MB quantized).
-*   **Safety:** The `Critical` class triggers high-priority alerts.
-*   **Logging:** All pipeline runs are logged to `logs/`.
+*   **Automated Sync:** Never edit `vocabulary.h` or `model_data.h` manually. Use the Python scripts to regenerate them.
+*   **Model Constraints:** Target is <1MB quantized for ESP32 compatibility.
