@@ -74,7 +74,23 @@ llm-v2/
 ### 1. Instalar dependências
 
 ```bash
+py -3.10 -m venv .venv
+```
+
+Para distribuições linux
+
+```
+source .\.venv\bin\activate
+```
+
+Outras
+```
+.\.venv\Scripts\activate.bat
+```
+
+```bash
 cd llm-v2
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
