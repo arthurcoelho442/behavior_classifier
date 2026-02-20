@@ -93,9 +93,8 @@ void setup() {
   }
 
   // Pull in only the operation implementations we need
-  // Based on the model architecture (Embedding + Dense + Softmax)
-  // Note: FLOAT32 model requires LESS operation
-  static tflite::MicroMutableOpResolver<10> resolver;
+  // Lightweight model operations
+  static tflite::MicroMutableOpResolver<9> resolver;
 
   if (resolver.AddFullyConnected() != kTfLiteOk) {
     MicroPrintf("Failed to add FullyConnected op");
@@ -121,20 +120,16 @@ void setup() {
     MicroPrintf("Failed to add Reshape op");
     return;
   }
-  if (resolver.AddDequantize() != kTfLiteOk) {
-    MicroPrintf("Failed to add Dequantize op");
-    return;
-  }
-  if (resolver.AddQuantize() != kTfLiteOk) {
-    MicroPrintf("Failed to add Quantize op");
-    return;
-  }
   if (resolver.AddCast() != kTfLiteOk) {
     MicroPrintf("Failed to add Cast op");
     return;
   }
   if (resolver.AddLess() != kTfLiteOk) {
     MicroPrintf("Failed to add Less op");
+    return;
+  }
+  if (resolver.AddAdd() != kTfLiteOk) {
+    MicroPrintf("Failed to add Add op");
     return;
   }
 

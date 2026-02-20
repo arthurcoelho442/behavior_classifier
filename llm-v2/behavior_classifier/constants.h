@@ -6,7 +6,7 @@
 #define BEHAVIOR_CLASSIFIER_CONSTANTS_H_
 
 // Input sequence length (number of words/tokens)
-const int kSequenceLength = 50;
+const int kSequenceLength = 40;
 
 // Number of output classes (safe, warning, critical)
 const int kNumClasses = 3;
