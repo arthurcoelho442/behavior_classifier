@@ -173,6 +173,15 @@ class DataProcessor:
 
         return texts, labels
 
+    def normalize_text(self, text: str) -> str:
+        """Normaliza texto: lowercase e remove pontuação exceto apóstrofos"""
+        text = text.lower()
+        # Remove pontuação exceto apóstrofo (para contrações: don't, i'm)
+        text = re.sub(r"[^\w\s']", ' ', text)
+        # Colapsa espaços múltiplos
+        text = re.sub(r'\s+', ' ', text).strip()
+        return text
+
     def create_sequences(self, texts: List[str]) -> np.ndarray:
         """
         Converte textos em sequências de índices de palavras
@@ -183,10 +192,10 @@ class DataProcessor:
         Returns:
             Sequências padronizadas (numpy array)
         """
-        # Criar vocabulário simples
+        # Criar vocabulário simples (com normalização)
         word_counts = {}
         for text in texts:
-            words = text.lower().split()
+            words = self.normalize_text(text).split()
             for word in words:
                 word_counts[word] = word_counts.get(word, 0) + 1
 
@@ -200,10 +209,10 @@ class DataProcessor:
 
         print(f"\nVocabulario criado: {len(self.word_index)} palavras")
 
-        # Converter textos para sequências
+        # Converter textos para sequências (com normalização)
         sequences = []
         for text in texts:
-            words = text.lower().split()
+            words = self.normalize_text(text).split()
             seq = [self.word_index.get(word, self.word_index['<UNK>']) for word in words]
             sequences.append(seq)
 

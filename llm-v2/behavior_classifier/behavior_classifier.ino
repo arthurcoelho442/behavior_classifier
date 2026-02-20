@@ -1,8 +1,8 @@
 /* Behavior Classifier for ESP32
  *
  * Arquitetura:
- *   ESP32: tokeniza texto → lookup no embedding_weights.h
- *   TFLite: recebe 1280 floats → Dense(16) → Dense(3) → Softmax
+ *   ESP32: tokeniza texto → lookup no embedding_weights.h → MÉDIA dos vetores
+ *   TFLite: recebe 32 floats (média) → Dense(16) → Dense(3) → Softmax
  *
  * Sem SELECT, SELECT_V2, CAST, LESS, ADD no modelo TFLite!
  * Apenas: FULLY_CONNECTED + FULLY_CONNECTED + SOFTMAX
@@ -27,8 +27,8 @@
 #include "constants.h"
 #include "output_handler.h"
 
-// Dimensão do vetor flat: 40 palavras × 32 dimensões = 1280 floats
-#define FLAT_DIM (kSequenceLength * kEmbeddingDim)
+// Dimensão da entrada do TFLite: média dos vetores de embedding = 32 floats
+#define EMBED_DIM kEmbeddingDim
 
 // Globals
 namespace {
@@ -56,33 +56,41 @@ int word_to_index(const char* word) {
   return 0;  // 0 = padding para palavras desconhecidas
 }
 
-// Converte texto em vetor flat de embedding (1280 floats)
-// ESP32 faz o lookup manualmente, sem usar TFLite para isso
-void text_to_flat_embedding(const char* text, float* flat_emb) {
-  // Inicializar com zeros (padding)
-  for (int i = 0; i < FLAT_DIM; i++) {
-    flat_emb[i] = 0.0f;
-  }
+// Converte texto em vetor médio de embedding (32 floats - GlobalAveragePooling)
+// ESP32 faz lookup + média manualmente, sem usar TFLite para isso
+void text_to_avg_embedding(const char* text, float* avg_emb) {
+  // Inicializar acumulador com zeros
+  float accum[kEmbeddingDim] = {0.0f};
+  int word_count = 0;
 
   // Copiar texto para buffer (strtok modifica a string)
   char buffer[256];
   strncpy(buffer, text, sizeof(buffer) - 1);
   buffer[sizeof(buffer) - 1] = '\0';
 
-  // Tokenizar e fazer lookup no embedding
-  int word_idx = 0;
+  // Tokenizar, fazer lookup e acumular embeddings
   char* token = strtok(buffer, " ,.!?\n\r\t");
-  while (token != NULL && word_idx < kSequenceLength) {
+  while (token != NULL && word_count < kSequenceLength) {
     int vocab_idx = word_to_index(token);
 
-    // Copiar vetor de embedding para posição correta no array flat
-    // flat_emb[word_idx * kEmbeddingDim ... (word_idx+1) * kEmbeddingDim - 1]
+    // Acumular vetor de embedding
     for (int d = 0; d < kEmbeddingDim; d++) {
-      flat_emb[word_idx * kEmbeddingDim + d] = embedding_weights[vocab_idx][d];
+      accum[d] += embedding_weights[vocab_idx][d];
     }
 
-    word_idx++;
+    word_count++;
     token = strtok(NULL, " ,.!?\n\r\t");
+  }
+
+  // Calcular média (GlobalAveragePooling)
+  if (word_count > 0) {
+    for (int d = 0; d < kEmbeddingDim; d++) {
+      avg_emb[d] = accum[d] / (float)word_count;
+    }
+  } else {
+    for (int d = 0; d < kEmbeddingDim; d++) {
+      avg_emb[d] = 0.0f;
+    }
   }
 }
 
@@ -130,8 +138,8 @@ void setup() {
   output = interpreter->output(0);
 
   MicroPrintf("Modelo carregado!\n");
-  MicroPrintf("Input: %d floats (%d palavras x %d dims)\n",
-    FLAT_DIM, kSequenceLength, kEmbeddingDim);
+  MicroPrintf("Input: %d floats (media de %d palavras x %d dims)\n",
+    EMBED_DIM, kSequenceLength, kEmbeddingDim);
   MicroPrintf("Output: %d classes\n\n", output->dims->data[1]);
   MicroPrintf("Pronto! Digite uma frase:\n");
 }
@@ -144,9 +152,9 @@ void classify(const char* text) {
   MicroPrintf("\n--- Processando ---");
   MicroPrintf("Entrada: \"%s\"", text);
 
-  // Converter texto em vetor flat de embedding
-  // (ESP32 faz o lookup, não o TFLite)
-  text_to_flat_embedding(text, input->data.f);
+  // Converter texto em vetor médio de embedding (GlobalAveragePooling)
+  // (ESP32 faz o lookup e a média, não o TFLite)
+  text_to_avg_embedding(text, input->data.f);
 
   // Executar inferência
   TfLiteStatus invoke_status = interpreter->Invoke();
