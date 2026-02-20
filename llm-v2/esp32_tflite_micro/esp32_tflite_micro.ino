@@ -1,11 +1,12 @@
 #include <TensorFlowLite_ESP32.h>
+#include <string.h> // Adicionado para strcasecmp e strtok
 
 /**
  * ESP32 Behavior Classifier - Versao TFLite Micro "Puro"
  * Sincronizada com os includes da biblioteca TensorFlowLite_ESP32
  */
 
-#include "tensorflow/lite/micro/all_ops_resolver.h"
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/micro_error_reporter.h"
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/micro/system_setup.h"
@@ -78,8 +79,16 @@ void setup() {
         return;
     }
 
-    // Resolver (AllOps para simplificar, como no hello_world)
-    static tflite::AllOpsResolver resolver;
+    // Resolver
+    // Usamos MicroMutableOpResolver para adicionar apenas as ops que o modelo precisa.
+    // Isso reduz o tamanho do binario e pode evitar conflitos de biblioteca,
+    // como o erro de 'assignment of read-only member' em flatbuffers.
+    static tflite::MicroMutableOpResolver<5> resolver;
+    resolver.AddFullyConnected();
+    resolver.AddSoftmax();
+    resolver.AddReduceMax(); // Usado para GlobalMaxPooling1D
+    resolver.AddRelu();
+    resolver.AddGather();  // Usado pela camada de Embedding
 
     // Interpretador
     static tflite::MicroInterpreter static_interpreter(
