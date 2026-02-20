@@ -1,4 +1,0 @@
-[wokwi]
-version = 1
-firmware = 'esp32_eloquent_tinyml.ino.bin'
-elf = 'esp32_eloquent_tinyml.ino.elf'
