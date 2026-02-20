@@ -1,13 +1,17 @@
 /* Behavior Classifier for ESP32
  *
- * Based on TensorFlow Lite Micro Hello World example
- * Classifies patient utterances into: SAFE, WARNING, or CRITICAL
+ * Arquitetura:
+ *   ESP32: tokeniza texto → lookup no embedding_weights.h
+ *   TFLite: recebe 1280 floats → Dense(16) → Dense(3) → Softmax
  *
- * Usage:
- *   1. Upload to ESP32
- *   2. Open Serial Monitor (115200 baud)
- *   3. Type a sentence and press Enter
- *   4. Model will classify the behavior risk level
+ * Sem SELECT, SELECT_V2, CAST, LESS, ADD no modelo TFLite!
+ * Apenas: FULLY_CONNECTED + FULLY_CONNECTED + SOFTMAX
+ *
+ * Uso:
+ *   1. Upload para ESP32
+ *   2. Abra Serial Monitor (115200 baud)
+ *   3. Digite uma frase e pressione Enter
+ *   4. Modelo classifica o nível de risco
  */
 
 #include <string.h>
@@ -19,18 +23,22 @@
 
 #include "model_data.h"
 #include "vocabulary.h"
+#include "embedding_weights.h"
 #include "constants.h"
 #include "output_handler.h"
 
-// Globals, used for compatibility with Arduino-style sketches.
+// Dimensão do vetor flat: 40 palavras × 32 dimensões = 1280 floats
+#define FLAT_DIM (kSequenceLength * kEmbeddingDim)
+
+// Globals
 namespace {
 const tflite::Model* model = nullptr;
 tflite::MicroInterpreter* interpreter = nullptr;
 TfLiteTensor* input = nullptr;
 TfLiteTensor* output = nullptr;
 
-// Tensor arena size - adjust if needed (current: 64KB)
-constexpr int kTensorArenaSize = 64 * 1024;
+// Tensor arena - modelo Dense only é menor, 16KB suficiente
+constexpr int kTensorArenaSize = 16 * 1024;
 uint8_t tensor_arena[kTensorArenaSize];
 }  // namespace
 
@@ -38,34 +46,42 @@ uint8_t tensor_arena[kTensorArenaSize];
 // TEXT PROCESSING FUNCTIONS
 // ============================================================================
 
-// Convert a word to its vocabulary index
+// Converte palavra para índice no vocabulário
 int word_to_index(const char* word) {
-  for (int i = 0; i < kVocabSize; i++) {
+  for (int i = 0; i < VOCAB_SIZE; i++) {
     if (strcasecmp(word, vocabulary[i]) == 0) {
       return i;
     }
   }
-  return 0;  // Return 0 (padding) for unknown words
+  return 0;  // 0 = padding para palavras desconhecidas
 }
 
-// Convert text to sequence of word indices
-void text_to_sequence(const char* text, float* sequence) {
-  // Initialize sequence with padding (0)
-  for (int i = 0; i < kSequenceLength; i++) {
-    sequence[i] = 0.0f;
+// Converte texto em vetor flat de embedding (1280 floats)
+// ESP32 faz o lookup manualmente, sem usar TFLite para isso
+void text_to_flat_embedding(const char* text, float* flat_emb) {
+  // Inicializar com zeros (padding)
+  for (int i = 0; i < FLAT_DIM; i++) {
+    flat_emb[i] = 0.0f;
   }
 
-  // Copy text to buffer (strtok modifies the string)
+  // Copiar texto para buffer (strtok modifica a string)
   char buffer[256];
   strncpy(buffer, text, sizeof(buffer) - 1);
   buffer[sizeof(buffer) - 1] = '\0';
 
-  // Tokenize and convert to indices
-  int idx = 0;
+  // Tokenizar e fazer lookup no embedding
+  int word_idx = 0;
   char* token = strtok(buffer, " ,.!?\n\r\t");
-  while (token != NULL && idx < kSequenceLength) {
-    sequence[idx] = (float)word_to_index(token);
-    idx++;
+  while (token != NULL && word_idx < kSequenceLength) {
+    int vocab_idx = word_to_index(token);
+
+    // Copiar vetor de embedding para posição correta no array flat
+    // flat_emb[word_idx * kEmbeddingDim ... (word_idx+1) * kEmbeddingDim - 1]
+    for (int d = 0; d < kEmbeddingDim; d++) {
+      flat_emb[word_idx * kEmbeddingDim + d] = embedding_weights[vocab_idx][d];
+    }
+
+    word_idx++;
     token = strtok(NULL, " ,.!?\n\r\t");
   }
 }
@@ -79,69 +95,45 @@ void setup() {
   delay(2000);
 
   MicroPrintf("\n=== ESP32 Behavior Classifier ===\n");
-  MicroPrintf("Model: Behavior Classification (TFLite Micro)\n");
+  MicroPrintf("Modelo: Dense-only (sem Embedding no TFLite)\n");
   MicroPrintf("Classes: SAFE, WARNING, CRITICAL\n\n");
 
-  // Map the model into a usable data structure
+  // Carregar modelo
   model = tflite::GetModel(g_model);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
-    MicroPrintf(
-      "Model schema version %d not equal to supported version %d.",
-      model->version(), TFLITE_SCHEMA_VERSION
-    );
+    MicroPrintf("Versao do schema incompativel: %d != %d",
+      model->version(), TFLITE_SCHEMA_VERSION);
     return;
   }
 
-  // TFLite operations - adding all common ones to avoid missing op errors
-  static tflite::MicroMutableOpResolver<15> resolver;
-
-  // Core operations
+  // Apenas 3 operações necessárias!
+  static tflite::MicroMutableOpResolver<3> resolver;
   if (resolver.AddFullyConnected() != kTfLiteOk) return;
   if (resolver.AddSoftmax() != kTfLiteOk) return;
   if (resolver.AddRelu() != kTfLiteOk) return;
-  if (resolver.AddGather() != kTfLiteOk) return;
-  if (resolver.AddReshape() != kTfLiteOk) return;
-  if (resolver.AddMean() != kTfLiteOk) return;
 
-  // Type conversion
-  if (resolver.AddCast() != kTfLiteOk) return;
-
-  // Math operations
-  if (resolver.AddAdd() != kTfLiteOk) return;
-  if (resolver.AddMul() != kTfLiteOk) return;
-  if (resolver.AddSub() != kTfLiteOk) return;
-
-  // Comparison operations
-  if (resolver.AddLess() != kTfLiteOk) return;
-  if (resolver.AddGreater() != kTfLiteOk) return;
-  if (resolver.AddEqual() != kTfLiteOk) return;
-
-  // Other
-  if (resolver.AddPad() != kTfLiteOk) return;
-  if (resolver.AddMaximum() != kTfLiteOk) return;
-
-  // Build an interpreter to run the model
+  // Criar interpreter
   static tflite::MicroInterpreter static_interpreter(
     model, resolver, tensor_arena, kTensorArenaSize
   );
   interpreter = &static_interpreter;
 
-  // Allocate memory from the tensor_arena for the model's tensors
+  // Alocar tensores
   TfLiteStatus allocate_status = interpreter->AllocateTensors();
   if (allocate_status != kTfLiteOk) {
-    MicroPrintf("AllocateTensors() failed");
+    MicroPrintf("AllocateTensors() falhou");
     return;
   }
 
-  // Obtain pointers to the model's input and output tensors
+  // Obter ponteiros para input/output
   input = interpreter->input(0);
   output = interpreter->output(0);
 
-  MicroPrintf("Model loaded successfully!\n");
-  MicroPrintf("Tensor arena size: %d bytes\n", kTensorArenaSize);
-  MicroPrintf("Input shape: [%d]\n", input->dims->data[1]);
-  MicroPrintf("Output shape: [%d]\n\n", output->dims->data[1]);
-  MicroPrintf("Ready! Type a sentence and press Enter:\n");
+  MicroPrintf("Modelo carregado!\n");
+  MicroPrintf("Input: %d floats (%d palavras x %d dims)\n",
+    FLAT_DIM, kSequenceLength, kEmbeddingDim);
+  MicroPrintf("Output: %d classes\n\n", output->dims->data[1]);
+  MicroPrintf("Pronto! Digite uma frase:\n");
 }
 
 // ============================================================================
@@ -149,56 +141,33 @@ void setup() {
 // ============================================================================
 
 void classify(const char* text) {
-  MicroPrintf("\n--- Processing ---");
-  MicroPrintf("Input: \"%s\"", text);
+  MicroPrintf("\n--- Processando ---");
+  MicroPrintf("Entrada: \"%s\"", text);
 
-  // Convert text to sequence
-  float sequence[kSequenceLength];
-  text_to_sequence(text, sequence);
+  // Converter texto em vetor flat de embedding
+  // (ESP32 faz o lookup, não o TFLite)
+  text_to_flat_embedding(text, input->data.f);
 
-  // Fill input tensor based on type
-  if (input->type == kTfLiteInt8) {
-    // Quantized INT8 model
-    for (int i = 0; i < kSequenceLength; i++) {
-      input->data.int8[i] = (int8_t)sequence[i];
-    }
-  } else {
-    // Float32 model
-    for (int i = 0; i < kSequenceLength; i++) {
-      input->data.f[i] = sequence[i];
-    }
-  }
-
-  // Run inference
+  // Executar inferência
   TfLiteStatus invoke_status = interpreter->Invoke();
   if (invoke_status != kTfLiteOk) {
-    MicroPrintf("Invoke failed!");
+    MicroPrintf("Invoke() falhou!");
     return;
   }
 
-  // Extract output probabilities
+  // Extrair probabilidades (FLOAT32)
   float probabilities[kNumClasses];
-  if (output->type == kTfLiteInt8) {
-    // Dequantize INT8 output
-    float scale = output->params.scale;
-    int32_t zero_point = output->params.zero_point;
-    for (int i = 0; i < kNumClasses; i++) {
-      probabilities[i] = (output->data.int8[i] - zero_point) * scale;
-    }
-  } else {
-    // Float32 output
-    for (int i = 0; i < kNumClasses; i++) {
-      probabilities[i] = output->data.f[i];
-    }
+  for (int i = 0; i < kNumClasses; i++) {
+    probabilities[i] = output->data.f[i];
   }
 
-  // Display results
+  // Exibir resultados
   HandleOutput(probabilities);
-  MicroPrintf("");  // Blank line
+  MicroPrintf("");
 }
 
 // ============================================================================
-// LOOP - READ FROM SERIAL
+// LOOP - LER DA SERIAL
 // ============================================================================
 
 void loop() {
@@ -209,5 +178,5 @@ void loop() {
       classify(line.c_str());
     }
   }
-  delay(10);  // Small delay to reduce CPU usage
+  delay(10);
 }

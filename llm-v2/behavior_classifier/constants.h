@@ -8,11 +8,11 @@
 // Input sequence length (number of words/tokens)
 const int kSequenceLength = 40;
 
+// Embedding dimension (must match training configuration)
+const int kEmbeddingDim = 32;
+
 // Number of output classes (safe, warning, critical)
 const int kNumClasses = 3;
-
-// Vocabulary size (must match training configuration)
-extern const int kVocabSize;
 
 // Class names for output
 extern const char* kClassNames[];
