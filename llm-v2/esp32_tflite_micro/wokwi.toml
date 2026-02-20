@@ -1,4 +1,0 @@
-[wokwi]
-version = 1
-firmware = 'esp32_tflite_micro.ino.bin'
-elf = 'esp32_tflite_micro.ino.elf'
