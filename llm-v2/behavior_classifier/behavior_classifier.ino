@@ -94,7 +94,8 @@ void setup() {
 
   // Pull in only the operation implementations we need
   // Based on the model architecture (Embedding + Dense + Softmax)
-  static tflite::MicroMutableOpResolver<6> resolver;
+  // Note: Quantized INT8 model requires DEQUANTIZE and QUANTIZE
+  static tflite::MicroMutableOpResolver<8> resolver;
 
   if (resolver.AddFullyConnected() != kTfLiteOk) {
     MicroPrintf("Failed to add FullyConnected op");
@@ -118,6 +119,14 @@ void setup() {
   }
   if (resolver.AddReshape() != kTfLiteOk) {
     MicroPrintf("Failed to add Reshape op");
+    return;
+  }
+  if (resolver.AddDequantize() != kTfLiteOk) {
+    MicroPrintf("Failed to add Dequantize op");
+    return;
+  }
+  if (resolver.AddQuantize() != kTfLiteOk) {
+    MicroPrintf("Failed to add Quantize op");
     return;
   }
 

@@ -136,6 +136,43 @@ Tensor arena size: 131072 bytes
 
 ---
 
+## ❌ Erro: "Didn't find op for builtin opcode 'DEQUANTIZE'"
+
+### Sintomas
+```
+Didn't find op for builtin opcode 'DEQUANTIZE'
+Failed to get registration from op code DEQUANTIZE
+AllocateTensors() failed
+```
+
+### Causa
+Modelo quantizado (INT8) precisa das operações `DEQUANTIZE` e `QUANTIZE` que não foram adicionadas ao resolver.
+
+### Solução ✅
+**JÁ CORRIGIDO na versão atual!** O código já inclui essas operações.
+
+Se você tem uma versão antiga, adicione em `behavior_classifier.ino`:
+
+```cpp
+static tflite::MicroMutableOpResolver<8> resolver;  // Aumentar para 8
+
+// Operações existentes...
+if (resolver.AddFullyConnected() != kTfLiteOk) { return; }
+// ...
+
+// ADICIONAR estas duas operações para INT8 quantizado:
+if (resolver.AddDequantize() != kTfLiteOk) {
+    MicroPrintf("Failed to add Dequantize op");
+    return;
+}
+if (resolver.AddQuantize() != kTfLiteOk) {
+    MicroPrintf("Failed to add Quantize op");
+    return;
+}
+```
+
+---
+
 ## ❌ Erro: "Failed to add [Op] op"
 
 ### Sintomas
