@@ -92,46 +92,33 @@ void setup() {
     return;
   }
 
-  // Pull in only the operation implementations we need
-  // Lightweight model operations
-  static tflite::MicroMutableOpResolver<9> resolver;
+  // TFLite operations - adding all common ones to avoid missing op errors
+  static tflite::MicroMutableOpResolver<15> resolver;
 
-  if (resolver.AddFullyConnected() != kTfLiteOk) {
-    MicroPrintf("Failed to add FullyConnected op");
-    return;
-  }
-  if (resolver.AddSoftmax() != kTfLiteOk) {
-    MicroPrintf("Failed to add Softmax op");
-    return;
-  }
-  if (resolver.AddRelu() != kTfLiteOk) {
-    MicroPrintf("Failed to add Relu op");
-    return;
-  }
-  if (resolver.AddReduceMax() != kTfLiteOk) {
-    MicroPrintf("Failed to add ReduceMax op");
-    return;
-  }
-  if (resolver.AddGather() != kTfLiteOk) {
-    MicroPrintf("Failed to add Gather op");
-    return;
-  }
-  if (resolver.AddReshape() != kTfLiteOk) {
-    MicroPrintf("Failed to add Reshape op");
-    return;
-  }
-  if (resolver.AddCast() != kTfLiteOk) {
-    MicroPrintf("Failed to add Cast op");
-    return;
-  }
-  if (resolver.AddLess() != kTfLiteOk) {
-    MicroPrintf("Failed to add Less op");
-    return;
-  }
-  if (resolver.AddAdd() != kTfLiteOk) {
-    MicroPrintf("Failed to add Add op");
-    return;
-  }
+  // Core operations
+  if (resolver.AddFullyConnected() != kTfLiteOk) return;
+  if (resolver.AddSoftmax() != kTfLiteOk) return;
+  if (resolver.AddRelu() != kTfLiteOk) return;
+  if (resolver.AddGather() != kTfLiteOk) return;
+  if (resolver.AddReshape() != kTfLiteOk) return;
+  if (resolver.AddMean() != kTfLiteOk) return;
+
+  // Type conversion
+  if (resolver.AddCast() != kTfLiteOk) return;
+
+  // Math operations
+  if (resolver.AddAdd() != kTfLiteOk) return;
+  if (resolver.AddMul() != kTfLiteOk) return;
+  if (resolver.AddSub() != kTfLiteOk) return;
+
+  // Comparison operations
+  if (resolver.AddLess() != kTfLiteOk) return;
+  if (resolver.AddGreater() != kTfLiteOk) return;
+  if (resolver.AddEqual() != kTfLiteOk) return;
+
+  // Other
+  if (resolver.AddPad() != kTfLiteOk) return;
+  if (resolver.AddMaximum() != kTfLiteOk) return;
 
   // Build an interpreter to run the model
   static tflite::MicroInterpreter static_interpreter(
