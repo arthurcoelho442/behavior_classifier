@@ -20,16 +20,16 @@ from datetime import datetime
 # Adiciona src ao path
 sys.path.insert(0, str(Path(__file__).parent))
 
-from src.data_processor import DataProcessor
-from src.models import BehaviorClassifier
-from src.config import (
+from data_processor import DataProcessor
+from models import BehaviorClassifier
+from config import (
     DATASET_PATH, PROCESSED_DATA_DIR,
     MAX_WORDS, BATCH_SIZE, EPOCHS,
     OUTPUTS_DIR, CLASS_NAMES
 )
 
 # Diretório para logs
-LOGS_DIR = Path("logs")
+LOGS_DIR = OUTPUTS_DIR / "logs"
 LOGS_DIR.mkdir(exist_ok=True)
 
 

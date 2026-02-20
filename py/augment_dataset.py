@@ -6,6 +6,9 @@ import json
 import random
 from pathlib import Path
 
+_BASE = Path(__file__).parent.parent / "outputs" / "data"
+_BASE.mkdir(parents=True, exist_ok=True)
+
 # Frases SAFE - atividades normais, bem-estar
 SAFE_PHRASES = [
     "I am feeling good today",
@@ -236,7 +239,7 @@ for i in range(3000):
 random.shuffle(examples)
 
 # Carregar dataset original e combinar
-original_path = Path("data/balanced_behavior_dataset.json")
+original_path = _BASE / "balanced_behavior_dataset.json"
 with open(original_path) as f:
     original_data = json.load(f)
 
@@ -245,7 +248,7 @@ combined = original_data + examples
 random.shuffle(combined)
 
 # Salvar dataset aumentado
-output_path = Path("data/augmented_dataset.json")
+output_path = _BASE / "augmented_dataset.json"
 with open(output_path, 'w', encoding='utf-8') as f:
     json.dump(combined, f, indent=2)
 

@@ -18,11 +18,11 @@ os.environ["EPOCHS"] = "15"
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from src.data_processor import DataProcessor
-from src.config import OUTPUTS_DIR
+from data_processor import DataProcessor
+from config import OUTPUTS_DIR
 import tensorflow as tf
 
-DATASET_PATH = Path("data/augmented_dataset.json")
+DATASET_PATH = Path(__file__).parent.parent / "outputs" / "data" / "augmented_dataset.json"
 EMBED_DIM = 32
 MAX_SEQ = 40
 

@@ -10,24 +10,17 @@ build/
 
 # Virtual Environment
 venv/
-env/
 ENV/
 
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# Environment
-.env
-*.env
-!.env.example
-
 # Logs
 logs/
 *.log
 
 # Outputs
-outputs/
 *.pt
 *.pth
 *.bin
@@ -81,7 +74,6 @@ wheels/
 .ipynb_checkpoints
 
 # Environment
-.env
 .venv
 
 # IDE
@@ -93,8 +85,6 @@ wheels/
 
 # Outputs e modelos treinados
 outputs/*.keras
-outputs/*.h5
-outputs/*.tflite
 outputs/*.pb
 
 # Dados processados

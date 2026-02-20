@@ -9,14 +9,15 @@ load_dotenv()
 
 # Diretórios
 BASE_DIR = Path(__file__).parent.parent.parent
-DATA_DIR = BASE_DIR / "data"
+INPUT_DIR = BASE_DIR / "input"
 OUTPUTS_DIR = BASE_DIR / "outputs"
-LOGS_DIR = BASE_DIR / "logs"
+LOGS_DIR = OUTPUTS_DIR / "logs"
+GENERATED_DATA_DIR = OUTPUTS_DIR / "data"
 
 # Dataset
-DATASET_PATH_ORIGINAL = DATA_DIR / "dangerous_behavior_dataset_large.json"
-DATASET_PATH = DATA_DIR / "balanced_behavior_dataset.json"  # Dataset balanceado
-PROCESSED_DATA_DIR = DATA_DIR / "processed"
+DATASET_PATH_ORIGINAL = INPUT_DIR / "dangerous_behavior_dataset_large.json"
+DATASET_PATH = GENERATED_DATA_DIR / "balanced_behavior_dataset.json"
+PROCESSED_DATA_DIR = GENERATED_DATA_DIR / "processed"
 
 # Modelo
 MAX_WORDS = int(os.getenv("MAX_WORDS", "5000"))  # Vocabulário máximo
@@ -38,5 +39,5 @@ TFLITE_MODEL_PATH = OUTPUTS_DIR / "behavior_model.tflite"
 TFLITE_QUANTIZED_PATH = OUTPUTS_DIR / "behavior_model_quantized.tflite"
 
 # Criar diretórios
-for dir_path in [DATA_DIR, OUTPUTS_DIR, LOGS_DIR, PROCESSED_DATA_DIR]:
+for dir_path in [INPUT_DIR, OUTPUTS_DIR, LOGS_DIR, GENERATED_DATA_DIR, PROCESSED_DATA_DIR]:
     dir_path.mkdir(parents=True, exist_ok=True)

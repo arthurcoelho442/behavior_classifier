@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 import pickle
 
-from src.config import (
+from config import (
     MAX_WORDS, MAX_SEQUENCE_LENGTH, EMBEDDING_DIM,
     NUM_CLASSES, CLASS_NAMES,
     BATCH_SIZE, EPOCHS, VALIDATION_SPLIT, LEARNING_RATE,

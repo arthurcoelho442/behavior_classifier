@@ -3,14 +3,21 @@ Cria dataset balanceado com exemplos EXPANDIDOS
 Versão 2 - Maior variedade vocabular
 """
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
 from expanded_examples import SAFE_EXAMPLES, WARNING_EXAMPLES
+
+INPUT_DIR = Path(__file__).parent.parent / "input"
+GENERATED_DATA_DIR = Path(__file__).parent.parent / "outputs" / "data"
+GENERATED_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 def create_balanced_dataset():
     """Cria dataset balanceado com alta variedade vocabular"""
 
     # Carregar dataset original (todos dangerous/critical)
-    original_path = Path("data/dangerous_behavior_dataset_large.json")
+    original_path = INPUT_DIR / "dangerous_behavior_dataset_large.json"
     with open(original_path, 'r', encoding='utf-8') as f:
         dangerous_data = json.load(f)
 
@@ -92,7 +99,7 @@ def create_balanced_dataset():
     # ========================================================================
     # Salvar dataset balanceado
     # ========================================================================
-    output_path = Path("data/balanced_behavior_dataset.json")
+    output_path = GENERATED_DATA_DIR / "balanced_behavior_dataset.json"
 
     print(f"\n[SAVE] Salvando dataset em: {output_path}")
     with open(output_path, 'w', encoding='utf-8') as f:

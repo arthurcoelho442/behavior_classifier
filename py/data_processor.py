@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Tuple, Dict
 import numpy as np
 
-from src.config import (
+from config import (
     DATASET_PATH, PROCESSED_DATA_DIR,
     MAX_WORDS, MAX_SEQUENCE_LENGTH
 )
