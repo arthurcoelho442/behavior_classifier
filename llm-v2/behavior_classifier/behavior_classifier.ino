@@ -94,8 +94,8 @@ void setup() {
 
   // Pull in only the operation implementations we need
   // Based on the model architecture (Embedding + Dense + Softmax)
-  // Note: Quantized INT8 model requires DEQUANTIZE, QUANTIZE, and CAST
-  static tflite::MicroMutableOpResolver<9> resolver;
+  // Note: FLOAT32 model requires LESS operation
+  static tflite::MicroMutableOpResolver<10> resolver;
 
   if (resolver.AddFullyConnected() != kTfLiteOk) {
     MicroPrintf("Failed to add FullyConnected op");
@@ -131,6 +131,10 @@ void setup() {
   }
   if (resolver.AddCast() != kTfLiteOk) {
     MicroPrintf("Failed to add Cast op");
+    return;
+  }
+  if (resolver.AddLess() != kTfLiteOk) {
+    MicroPrintf("Failed to add Less op");
     return;
   }
 
