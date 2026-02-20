@@ -165,16 +165,18 @@ def export_vocab():
         f.write("// NAO EDITE MANUALMENTE\n\n")
         f.write("#ifndef VOCABULARY_H\n")
         f.write("#define VOCABULARY_H\n\n")
-        
-        f.write(f"const int VOCAB_SIZE = {vocab_size};\n\n")
-        
-        f.write("const char* vocabulary[] = {\n")
+
+        # Use 'inline' to allow multiple inclusions (C++17)
+        f.write(f"// Using inline to allow multiple inclusions (C++17)\n")
+        f.write(f"inline const int VOCAB_SIZE = {vocab_size};\n\n")
+
+        f.write("inline const char* vocabulary[] = {\n")
         for i, word in enumerate(vocab_list):
             # Escapar aspas duplas se houver
             clean_word = word.replace('"', '\\"')
             f.write(f'    "{clean_word}",  // {i}\n')
         f.write("};\n\n")
-        
+
         f.write("#endif // VOCABULARY_H\n")
 
     print("\n" + "="*70)
@@ -191,14 +193,33 @@ def export_vocab():
             f.write("// NAO EDITE MANUALMENTE\n\n")
             f.write("#ifndef VOCABULARY_H\n")
             f.write("#define VOCABULARY_H\n\n")
-            f.write(f"const int VOCAB_SIZE = {vocab_size};\n\n")
-            f.write("const char* vocabulary[] = {\n")
+            f.write(f"// Using inline to allow multiple inclusions (C++17)\n")
+            f.write(f"inline const int VOCAB_SIZE = {vocab_size};\n\n")
+            f.write("inline const char* vocabulary[] = {\n")
             for i, word in enumerate(vocab_list):
                 clean_word = word.replace('"', '\\"')
                 f.write(f'    "{clean_word}",  // {i}\n')
             f.write("};\n\n")
             f.write("#endif // VOCABULARY_H\n")
         print(f"Arquivo salvo tambem em: {output_path_tflm}")
+
+    # Exportar tambem para behavior_classifier
+    output_path_bc = Path("behavior_classifier") / "vocabulary.h"
+    if output_path_bc.parent.exists():
+        with open(output_path_bc, 'w', encoding='utf-8') as f:
+            f.write("// ARQUIVO GERADO AUTOMATICAMENTE POR main.py export_vocab\n")
+            f.write("// NAO EDITE MANUALMENTE\n\n")
+            f.write("#ifndef VOCABULARY_H\n")
+            f.write("#define VOCABULARY_H\n\n")
+            f.write(f"// Using inline to allow multiple inclusions (C++17)\n")
+            f.write(f"inline const int VOCAB_SIZE = {vocab_size};\n\n")
+            f.write("inline const char* vocabulary[] = {\n")
+            for i, word in enumerate(vocab_list):
+                clean_word = word.replace('"', '\\"')
+                f.write(f'    "{clean_word}",  // {i}\n')
+            f.write("};\n\n")
+            f.write("#endif // VOCABULARY_H\n")
+        print(f"Arquivo salvo tambem em: {output_path_bc}")
 
 
 def export_model_header():
