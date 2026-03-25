@@ -1,6 +1,6 @@
-# Projeto Jair — Monitoramento de Pacientes com Demência
+# Projeto Jair — Monitor de comportamento
 
-Classificador de comportamentos perigosos em pacientes com demência usando TensorFlow Lite no ESP32. O dispositivo analisa frases em tempo real e classifica em três níveis de risco.
+Classificador de comportamentos perigosos usando TensorFlow Lite no ESP32. O dispositivo analisa frases em tempo real e classifica em três níveis de risco.
 
 ---
 
